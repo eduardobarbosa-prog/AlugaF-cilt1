@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlugaFácil - Aluguel de Ferramentas e Serviços</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-50">
+
+  <!-- Header -->
+  <header class="bg-emerald-600 text-white py-6 shadow">
+    <div class="max-w-6xl mx-auto px-6 flex justify-between items-center">
+      <h1 class="text-4xl font-bold">AlugaFácil</h1>
+      <nav class="flex gap-8 text-lg">
+        <a href="#" class="hover:underline">Como funciona</a>
+        <a href="#" class="hover:underline">Ferramentas</a>
+        <a href="#" class="hover:underline">Serviços</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="max-w-6xl mx-auto px-6 py-20 text-center">
+    <h2 class="text-5xl font-bold text-gray-800 mb-6">Alugue ferramentas ou encontre o profissional certo</h2>
+    <p class="text-2xl text-gray-600 mb-12">Em Cachoeira e região. Rápido, seguro e com IA te ajudando.</p>
+
+    <div class="flex flex-col md:flex-row gap-8 justify-center max-w-2xl mx-auto">
+      <div onclick="abrirCadastro('cliente')" class="cursor-pointer bg-white border-2 border-emerald-600 hover:border-emerald-700 rounded-3xl p-10 flex-1 shadow-xl transition-all">
+        <i class="fa-solid fa-user text-6xl text-emerald-600 mb-6"></i>
+        <h3 class="text-3xl font-semibold mb-3">Sou Cliente</h3>
+        <p class="text-gray-600 text-lg">Quero alugar ferramentas ou contratar serviços</p>
+      </div>
+
+      <div onclick="abrirCadastro('parceiro')" class="cursor-pointer bg-white border-2 border-amber-600 hover:border-amber-700 rounded-3xl p-10 flex-1 shadow-xl transition-all">
+        <i class="fa-solid fa-wrench text-6xl text-amber-600 mb-6"></i>
+        <h3 class="text-3xl font-semibold mb-3">Sou Parceiro</h3>
+        <p class="text-gray-600 text-lg">Quero alugar minhas ferramentas ou oferecer serviços</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Botão flutuante do Chatbot -->
+  <button onclick="abrirChat()" 
+          class="fixed bottom-8 right-8 bg-emerald-600 hover:bg-emerald-700 text-white w-16 h-16 rounded-2xl shadow-2xl flex items-center justify-center text-4xl transition-all z-50">
+    <i class="fa-solid fa-robot"></i>
+  </button>
+
+  <!-- Modal do Chatbot -->
+  <div id="chatModal" class="hidden fixed inset-0 bg-black/70 flex items-end md:items-center justify-center z-[100]">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl md:rounded-3xl h-[85vh] md:h-auto md:max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="p-5 border-b flex justify-between items-center bg-emerald-50 rounded-t-3xl">
+        <div>
+          <h3 class="font-bold text-xl">Assistente AlugaFácil</h3>
+          <p class="text-sm text-emerald-700">IA pronta para te ajudar</p>
+        </div>
+        <button onclick="fecharChat()" class="text-4xl leading-none text-gray-500 hover:text-gray-800">×</button>
+      </div>
+      
+      <div id="chatMessages" class="flex-1 p-5 overflow-y-auto bg-gray-50 space-y-4"></div>
+      
+      <div class="p-5 border-t bg-white">
+        <div class="flex gap-3">
+          <input id="chatInput" type="text" placeholder="Digite sua dúvida ou envie foto de algo quebrado..." 
+                 class="flex-1 border border-gray-300 rounded-2xl px-5 py-4 focus:outline-none focus:border-emerald-500">
+          <label class="cursor-pointer bg-gray-200 hover:bg-gray-300 w-14 h-14 rounded-2xl flex items-center justify-center text-xl">
+            📷
+            <input type="file" id="imageUpload" accept="image/*" class="hidden" onchange="enviarImagem()">
+          </label>
+          <button onclick="enviarMensagem()" 
+                  class="bg-emerald-600 hover:bg-emerald-700 text-white px-8 rounded-2xl font-medium">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_KEY = AIzaSyAiVw0JQvGmA15guST862XM8Qg3d9xYUk4
+
+    async function enviarParaGemini(texto, imagemBase64 = null) {
+      const messagesDiv = document.getElementById('chatMessages');
+      messagesDiv.innerHTML += `<div class="text-right"><div class="inline-block bg-emerald-600 text-white px-5 py-3 rounded-3xl max-w-[85%]">${texto || "📸 Foto enviada"}</div></div>`;
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      try {
+        const body = { contents: [{ parts: [{ text: texto || "Analise esta imagem e sugira solução na AlugaFácil" }] }] };
+        if (imagemBase64) body.contents[0].parts.push({ inlineData: { mimeType: "image/jpeg", data: imagemBase64 } });
+
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        const resposta = data.candidates?.[0]?.content?.parts?.[0]?.text || "Desculpe, não consegui processar agora.";
+
+        messagesDiv.innerHTML += `<div class="text-left"><div class="inline-block bg-white border px-5 py-3 rounded-3xl max-w-[85%]">${resposta}</div></div>`;
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      } catch (e) {
+        messagesDiv.innerHTML += `<div class="text-left text-red-600"><div class="inline-block bg-white border px-5 py-3 rounded-3xl">Erro ao conectar com a IA. Verifique sua API Key.</div></div>`;
+      }
+    }
+
+    function enviarMensagem() {
+      const input = document.getElementById('chatInput').value.trim();
+      if (!input) return;
+      enviarParaGemini(input);
+      document.getElementById('chatInput').value = "";
+    }
+
+    async function enviarImagem() {
+      const file = document.getElementById('imageUpload').files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64 = e.target.result.split(',')[1];
+        await enviarParaGemini(null, base64);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function abrirChat() {
+      const modal = document.getElementById('chatModal');
+      modal.classList.remove('hidden');
+      const messagesDiv = document.getElementById('chatMessages');
+      if (messagesDiv.children.length === 0) {
+        messagesDiv.innerHTML = `<div class="text-left"><div class="inline-block bg-white border px-5 py-3 rounded-3xl">Olá! 👋<br>Envie uma dúvida ou foto de algo quebrado que eu te ajudo a escolher ferramenta ou serviço na AlugaFácil.</div></div>`;
+      }
+    }
+
+    function fecharChat() {
+      document.getElementById('chatModal').classList.add('hidden');
+    }
+
+    function abrirCadastro(tipo) {
+      alert(`Cadastro de ${tipo === 'cliente' ? 'Cliente' : 'Parceiro'} em desenvolvimento.\nEm breve você poderá se cadastrar aqui!`);
+    }
+  </script>
+</body>
+</html>
